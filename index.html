@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0c10">
+<title>Gym log</title>
+<style>
+:root{--bg:#0b0c10;--bg2:#12141a;--card:#171a21;--card2:#1d212a;--line:#272c37;--ink:#f4f5f7;--mut:#8d95a5;--acc:#ff5a2c;--acc2:#ff8a3d;--ok:#35d07f;--bad:#ff6b6b;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;background:radial-gradient(900px 400px at 80% -10%,#2a1710 0,transparent 60%),var(--bg);min-height:100vh;padding:0 16px calc(90px + env(safe-area-inset-bottom));max-width:560px;margin-inline:auto}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input{font:inherit;color:var(--ink)}
+.hide{display:none!important}
+header{padding:calc(20px + env(safe-area-inset-top)) 2px 6px;display:flex;justify-content:space-between;align-items:flex-end}
+h1{margin:0;font-size:28px;letter-spacing:-.5px}
+h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.date{color:var(--mut);font-size:13px;margin-top:2px}
+.status{font-size:12px;color:var(--mut);text-align:right;max-width:46%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:22px;letter-spacing:-.5px}.stat span{font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:14px}
+.title{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin:0 0 12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin:0 -2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:8px 14px;border-radius:99px;background:var(--card2);color:var(--mut);font-size:14px;font-weight:600;white-space:nowrap}
+.tab.on{background:var(--ink);color:#000}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.exb{padding:13px 12px;text-align:left;border-radius:14px;background:var(--card2);border:1px solid transparent;font-weight:600;font-size:14px;line-height:1.2}
+.exb small{display:block;color:var(--mut);font-weight:500;margin-top:4px;font-size:12px}
+.exb.on{border-color:var(--acc);background:#2a1a14}
+.custom{width:100%;margin-top:10px;padding:12px 14px;border-radius:12px;border:1px dashed var(--line);background:transparent;font-size:15px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.lab{font-size:12px;color:var(--mut);margin-bottom:6px;font-weight:600}
+.step{display:flex;align-items:center;background:var(--card2);border-radius:14px;overflow:hidden}
+.step button{width:46px;height:52px;font-size:22px;color:var(--acc2)}
+.step button:active{background:#262b36}
+.step input{flex:1;min-width:0;text-align:center;background:none;border:0;font-size:20px;font-weight:700;height:52px;outline:none}
+.sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:8px}
+.pill{background:#2a1a14;border:1px solid #5a2e1d;border-radius:99px;padding:6px 6px 6px 14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.pill i{width:22px;height:22px;border-radius:50%;background:#3a2218;color:var(--acc2);font-style:normal;font-size:14px;line-height:22px;text-align:center}
+.btn{width:100%;padding:15px;border-radius:14px;font-weight:700;font-size:16px;margin-top:12px}
+.btn.sec{background:var(--card2);color:var(--ink)}
+.btn.pri{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 8px 24px -8px #ff5a2caa}
+.btn:disabled{opacity:.5}
+.btn:active{transform:scale(.99)}
+.note{width:100%;margin-top:12px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-size:15px}
+.hint{font-size:13px;color:var(--mut);margin-top:10px}
+.hint b{color:var(--ink)}
+.err{color:var(--bad);font-size:14px;margin:10px 0 0;min-height:0}
+.day{margin-top:18px}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px}
+.dayh b{font-size:17px}.dayh span{color:var(--mut);font-size:13px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+.item b{font-size:16px}
+.item .m{color:var(--mut);font-size:14px;margin-top:3px}
+.item .n{color:#c7ccd6;font-size:13px;margin-top:6px;font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ch{padding:4px 10px;background:var(--card2);border-radius:99px;font-size:13px;font-weight:700}
+.pb{background:#1b2a20;color:var(--ok);font-size:11px;padding:3px 8px;border-radius:99px;margin-left:8px;font-weight:800;vertical-align:middle}
+.x{color:var(--mut);font-size:13px;padding:6px 4px;align-self:flex-start}
+.x.arm{color:var(--bad);font-weight:700}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.foot{display:flex;gap:10px;margin-top:20px}.foot .btn{margin-top:0;font-size:14px;padding:12px}
+.lock{margin-top:60px;text-align:center}
+.lock h2{font-size:22px;margin:0 0 4px}.lock p{color:var(--mut);margin:0 0 18px}
+.lock input{width:100%;text-align:center;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:20px;letter-spacing:.2em}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#fff;color:#000;padding:12px 18px;border-radius:99px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.sk{height:68px;border-radius:16px;background:linear-gradient(90deg,var(--card) 25%,var(--card2) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s infinite;margin-bottom:8px}
+@keyframes sh{to{background-position:-200% 0}}
+</style></head><body>
+
+<header>
+  <div><h1>Gym <b>log</b></h1><div class="date" id="today"></div></div>
+  <div class="status" id="status"></div>
+</header>
+
+<section id="lock" class="lock hide">
+  <h2>Enter PIN</h2><p>This log is private.</p>
+  <input id="pin" type="password" autocomplete="current-password" placeholder="PIN" enterkeyhint="go">
+  <button class="btn pri" id="unlock">Open</button>
+  <p class="err" id="lockerr"></p>
+</section>
+
+<main id="app" class="hide">
+  <div class="stats">
+    <div class="stat"><b id="s1">0</b><span>sets this week</span></div>
+    <div class="stat"><b id="s2">0</b><span>days this week</span></div>
+    <div class="stat"><b id="s3">0</b><span>total reps</span></div>
+  </div>
+
+  <div class="card">
+    <p class="title">Log exercise</p>
+    <div class="tabs" id="tabs"></div>
+    <div class="ex" id="ex"></div>
+    <input class="custom" id="custom" placeholder="Or type another exercise" autocomplete="off">
+    <div class="hint" id="last"></div>
+
+    <div class="row2">
+      <div><div class="lab">Weight (kg)</div>
+        <div class="step"><button type="button" id="wm">&minus;</button><input id="w" inputmode="decimal" placeholder="0"><button type="button" id="wp">+</button></div></div>
+      <div><div class="lab">Reps</div>
+        <div class="step"><button type="button" id="rm">&minus;</button><input id="r" inputmode="numeric" placeholder="0"><button type="button" id="rp">+</button></div></div>
+    </div>
+    <button class="btn sec" id="addset" type="button">+ Add set</button>
+    <div class="sets" id="sets"></div>
+    <input class="note" id="n" placeholder="Note (optional)" autocomplete="off">
+    <button class="btn pri" id="save" type="button">Save exercise</button>
+    <p class="err" id="err"></p>
+  </div>
+
+  <h2 class="title" style="margin:26px 4px 0">History</h2>
+  <div id="hist"></div>
+
+  <div class="foot">
+    <button class="btn sec" id="copy">Copy my log</button>
+    <button class="btn sec" id="lockout">Lock</button>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'https://gymlog-api-4t4i.onrender.com';
+const GROUPS = {
+  Biceps: ['Bicep curl (DB)','Preacher curl','Cable curl','Hammer curl','Barbell curl','Concentration curl'],
+  Triceps: ['Tricep pushdown','Overhead extension','Skull crusher','Dips','Close-grip bench','Kickback'],
+  Chest: ['Bench press','Incline press','Chest fly','Push-ups','Cable crossover','Dumbbell press'],
+  Back: ['Lat pulldown','Row','Pull-ups','Deadlift','Seated cable row','Face pull'],
+  Shoulders: ['Shoulder press','Lateral raise','Front raise','Rear delt fly','Shrugs','Arnold press'],
+  Legs: ['Squat','Leg press','Lunges','Leg curl','Leg extension','Calf raise']
+};
+const $ = id => document.getElementById(id);
+let pin = localStorage.getItem('gympin') || '';
+let sets = [], group = 'Biceps', ex = '', pend = [], armed = null;
+
+const iso = t => t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const pretty = d => { const [y,m,dd]=d.split('-').map(Number); const t=new Date(y,m-1,dd); const n=new Date(); const diff=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-t)/864e5); if(diff===0)return 'Today'; if(diff===1)return 'Yesterday'; return t.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}); };
+const nums = r => r.split(/[ ,+x]+/).map(Number).filter(n => n > 0);
+const total = r => nums(r).reduce((a,b)=>a+b,0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = v => { const n = parseFloat(String(v).replace(',','.')); return isNaN(n) ? 0 : n; };
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('show'),1800); }
+function show(which){ $('lock').classList.toggle('hide', which!=='lock'); $('app').classList.toggle('hide', which!=='app'); }
+
+async function api(path, opts={}) {
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 75000);
+  try {
+    const r = await fetch(API+path, {...opts, signal:ctl.signal, headers:{'x-pin':pin,'content-type':'application/json'}});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){ const e=new Error(j.error||'error'); e.code=r.status; throw e; }
+    return j;
+  } finally { clearTimeout(t); }
+}
+
+async function load() {
+  $('status').textContent = 'Waking server, up to a minute on first open...';
+  $('hist').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+  show('app');
+  try {
+    sets = await api('/api/sets');
+    $('status').textContent = '';
+    render();
+  } catch(e) {
+    if (e.code === 401) { localStorage.removeItem('gympin'); pin=''; $('status').textContent=''; show('lock'); $('lockerr').textContent='Wrong PIN'; }
+    else { show('app'); $('status').textContent='Offline. Tap to retry.'; $('status').onclick=load; $('hist').innerHTML='<div class="empty">Could not reach the server.</div>'; }
+  }
+}
+
+function renderTabs() {
+  $('tabs').innerHTML = Object.keys(GROUPS).map(g => '<button class="tab'+(g===group?' on':'')+'" data-g="'+g+'">'+g+'</button>').join('');
+  $('ex').innerHTML = GROUPS[group].map(q => {
+    const l = sets.find(s => s.e === q);
+    return '<button class="exb'+(q===ex?' on':'')+'" data-q="'+esc(q)+'">'+esc(q)+'<small>'+(l?(l.w?esc(l.w)+' kg · ':'')+esc(l.r):'new')+'</small></button>';
+  }).join('');
+}
+function renderPend() {
+  $('sets').innerHTML = pend.map((s,i)=>'<span class="pill">'+(s.w?esc(s.w)+' kg x ':'')+s.r+'<i data-p="'+i+'">&times;</i></span>').join('');
+}
+function renderHint() {
+  const e = (ex||'').toLowerCase();
+  const last = e && sets.find(s => s.e.toLowerCase()===e);
+  const best = e && Math.max(0,...sets.filter(s=>s.e.toLowerCase()===e).map(s=>num(s.w)));
+  $('last').innerHTML = last ? 'Last: <b>'+(last.w?esc(last.w)+' kg, ':'')+esc(last.r)+' reps</b> ('+pretty(last.d)+')'+(best?' &middot; Best: <b>'+best+' kg</b>':'') : '';
+}
+function render() {
+  renderTabs(); renderPend(); renderHint();
+  const now = new Date(); const ws = new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
+  const wk = sets.filter(s => s.d >= iso(ws));
+  $('s1').textContent = wk.reduce((a,s)=>a+nums(s.r).length,0);
+  $('s2').textContent = new Set(wk.map(s=>s.d)).size;
+  $('s3').textContent = wk.reduce((a,s)=>a+total(s.r),0);
+  if(!sets.length){ $('hist').innerHTML='<div class="empty">Nothing logged yet.<br>Your first workout goes here.</div>'; return; }
+  const bestOf = {}; sets.forEach(s => { const k=s.e.toLowerCase(); bestOf[k]=Math.max(bestOf[k]||0,num(s.w)); });
+  const days = [...new Set(sets.map(s=>s.d))].sort().reverse();
+  $('hist').innerHTML = days.map(d => {
+    const it = sets.filter(s=>s.d===d);
+    return '<div class="day"><div class="dayh"><b>'+pretty(d)+'</b><span>'+it.length+' exercises &middot; '+it.reduce((a,s)=>a+total(s.r),0)+' reps</span></div>'+
+    it.map(s => '<div class="item"><div style="min-width:0"><b>'+esc(s.e)+'</b>'+(num(s.w)>0&&num(s.w)===bestOf[s.e.toLowerCase()]?'<span class="pb">PB</span>':'')+
+      '<div class="m">'+(s.w?esc(s.w)+' kg &middot; ':'')+total(s.r)+' reps total</div>'+
+      '<div class="chips">'+nums(s.r).map(n=>'<span class="ch">'+n+'</span>').join('')+'</div>'+
+      (s.n?'<div class="n">'+esc(s.n)+'</div>':'')+'</div>'+
+      '<button class="x'+(armed===s.id?' arm':'')+'" data-del="'+s.id+'">'+(armed===s.id?'Tap to delete':'Delete')+'</button></div>').join('')+'</div>';
+  }).join('');
+}
+
+document.addEventListener('click', async ev => {
+  const t = ev.target;
+  let b;
+  if ((b=t.closest('[data-g]'))) { group=b.dataset.g; renderTabs(); return; }
+  if ((b=t.closest('[data-q]'))) { ex=b.dataset.q; $('custom').value=''; renderTabs(); renderHint(); return; }
+  if ((b=t.closest('[data-p]'))) { pend.splice(+b.dataset.p,1); renderPend(); return; }
+  if ((b=t.closest('[data-del]'))) {
+    const id=+b.dataset.del;
+    if (armed!==id){ armed=id; render(); setTimeout(()=>{ if(armed===id){armed=null;render();} },3000); return; }
+    try { await api('/api/sets/'+id,{method:'DELETE'}); sets=sets.filter(s=>s.id!==id); armed=null; render(); toast('Deleted'); } catch(e){ toast('Delete failed'); }
+  }
+});
+$('custom').addEventListener('input', () => { ex = $('custom').value.trim(); renderTabs(); renderHint(); });
+const bump = (id, d, min=0) => { const el=$(id); el.value = String(Math.max(min, Math.round((num(el.value)+d)*100)/100)); };
+$('wm').onclick=()=>bump('w',-2.5); $('wp').onclick=()=>bump('w',2.5);
+$('rm').onclick=()=>bump('r',-1); $('rp').onclick=()=>bump('r',1);
+$('addset').onclick = () => {
+  const r = Math.round(num($('r').value));
+  if (r<1) { $('err').textContent='Enter reps for this set.'; return; }
+  $('err').textContent='';
+  pend.push({w:$('w').value.trim(), r}); renderPend();
+};
+$('save').onclick = async () => {
+  const name = ex.trim();
+  if (!name) { $('err').textContent='Pick an exercise first.'; return; }
+  if (!pend.length && Math.round(num($('r').value))>=1) pend.push({w:$('w').value.trim(), r:Math.round(num($('r').value))});
+  if (!pend.length) { $('err').textContent='Add at least one set.'; return; }
+  const ws = [...new Set(pend.map(p=>p.w).filter(Boolean))];
+  const body = { d: iso(new Date()), e: name, w: ws.length ? ws.join('/') : '', r: pend.map(p=>p.r).join(', '), n: $('n').value.trim() };
+  $('err').textContent=''; $('save').disabled=true; $('save').textContent='Saving...';
+  try {
+    const row = await api('/api/sets',{method:'POST',body:JSON.stringify(body)});
+    sets.unshift(row); pend=[]; $('r').value=''; $('n').value=''; render(); toast('Saved');
+  } catch(e){ $('err').textContent='Not saved: '+e.message; }
+  $('save').disabled=false; $('save').textContent='Save exercise';
+};
+$('unlock').onclick = () => { pin=$('pin').value; if(!pin) return; localStorage.setItem('gympin',pin); $('lockerr').textContent=''; load(); };
+$('pin').addEventListener('keydown', e => { if(e.key==='Enter') $('unlock').click(); });
+$('lockout').onclick = () => { localStorage.removeItem('gympin'); pin=''; $('pin').value=''; show('lock'); };
+$('copy').onclick = async () => {
+  const text = sets.map(s => s.d+' | '+s.e+' | '+(s.w?s.w+' kg':'-')+' | '+s.r+(s.n?' | '+s.n:'')).join('\n');
+  try { await navigator.clipboard.writeText(text); toast('Copied'); } catch(e){ toast('Copy blocked'); }
+};
+$('today').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+renderTabs();
+if (pin) load(); else show('lock');
+</script></body></html>
