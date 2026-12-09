@@ -84,6 +84,27 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
 .tr2 .c1{font-weight:700;overflow-wrap:anywhere}
 .tr2 .c2 b{display:block;color:var(--acc2)}.tr2 .c2 small{display:block;color:var(--mut);font-size:11px;margin-top:2px}.tr2 .c2 em{color:var(--mut);font-style:normal}
 .tr2 .c3{font-weight:700}.tr2 .c4{font-weight:800}
+.daily{margin-top:16px;background:linear-gradient(135deg,#2a1710,#1a1512);border:1px solid #4a2a1c;border-radius:18px;padding:16px}
+.daily .k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}
+.daily .t{font-size:17px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.daily .st{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.daily .dot{width:10px;height:10px;border-radius:50%;background:#555}.daily .dot.on{background:var(--ok)}
+.notif{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.notif b{display:block;font-size:15px}.notif p{margin:4px 0 0;color:var(--mut);font-size:13px;line-height:1.4}
+.notif .row{display:flex;gap:8px;margin-top:10px}.notif .btn{margin-top:0;padding:12px;font-size:15px}
+.notif ol{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:13px;line-height:1.5}
+.plan{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.plan .k{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}
+.plan .t{font-size:22px;font-weight:800;margin:4px 0 2px}.plan .why{color:var(--mut);font-size:13px;margin-bottom:10px}
+.prow{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:10px 12px;margin-top:6px;background:var(--card2);border-radius:12px;text-align:left;font-weight:700;font-size:15px;gap:10px}
+.prow small{color:var(--mut);font-weight:600;font-size:12px;text-align:right}
+.coach{margin-top:10px;padding:10px 12px;border-radius:12px;background:#1b2a20;color:#bff0d3;font-size:14px;font-weight:600;line-height:1.35}
+.coach.flash{animation:fl 1.4s}@keyframes fl{0%{box-shadow:0 0 0 3px #35d07f}100%{box-shadow:0 0 0 0 #35d07f00}}
+.wk{margin-top:22px}
+.wk canvas{width:100%;height:auto;border-radius:18px;display:block;border:1px solid var(--line)}
+.wk .opts{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--mut)}
+.wk .opts input[type=checkbox]{width:22px;height:22px;accent-color:#ff5a2c}
+.wk .opts input[type=text]{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
 .prc{margin-top:18px}
 .prh{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px}
 .prh h2{margin:0}
@@ -125,6 +146,11 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
     <div class="stat"><b id="s3">0</b><span>total reps</span></div>
   </div>
 
+  <div class="daily"><div class="k" id="dk">Aaj ka</div><div class="t" id="dt"></div><div class="st"><span class="dot" id="dd"></span><span id="ds"></span></div></div>
+  <div class="notif" id="notif"></div>
+
+  <div class="plan" id="plan"></div>
+
   <div class="prc"><div class="prh"><h2 class="title" style="margin:0">Exercise stats</h2><button class="prt" id="prtog" type="button"></button></div><div class="prl" id="prs"></div></div>
 
   <div class="card" style="margin-top:18px">
@@ -133,6 +159,7 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
     <div class="ex" id="ex"></div>
     <input class="custom" id="custom" placeholder="Or type another exercise" autocomplete="off">
     <div class="hint" id="last"></div>
+    <div class="coach hide" id="coach"></div>
 
     <div class="row2">
       <div><div class="lab">Weight (kg)</div>
@@ -145,6 +172,13 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
     <input class="note" id="n" placeholder="Note (optional)" autocomplete="off">
     <button class="btn pri" id="save" type="button">Save exercise</button>
     <p class="err" id="err"></p>
+  </div>
+
+  <div class="wk"><h2 class="title" style="margin:0 4px 10px">Weekly card</h2>
+    <canvas id="wkc" width="1080" height="1350"></canvas>
+    <div class="opts"><input type="checkbox" id="wkn"><label for="wkn">Naam dikhao</label><input type="text" id="wkname" placeholder="Naam" maxlength="24" class="hide"></div>
+    <button class="btn pri" id="wkshare" type="button">Share image</button>
+    <div class="hint">Ya seedha screenshot le le.</div>
   </div>
 
   <h2 class="title" style="margin:26px 4px 0">History</h2>
@@ -200,11 +234,183 @@ async function load() {
     sets = await api('/api/sets');
     $('status').textContent = '';
     render();
+    notifState();
+    if (/[?&]log=1/.test(location.search)) setTimeout(()=>{ const c=document.querySelector('.card'); if(c) c.scrollIntoView({behavior:'smooth'}); },400);
   } catch(e) {
     if (e.code === 401) { localStorage.removeItem('gympin'); pin=''; $('status').textContent=''; show('lock'); $('lockerr').textContent='Wrong PIN'; }
     else { show('app'); $('status').textContent='Offline. Tap to retry.'; $('status').onclick=load; $('hist').innerHTML='<div class="empty">Could not reach the server.</div>'; }
   }
 }
+
+const POOLS = {"m": ["Bhai, aaj ka ek set kal ki body banata ha. Chal.", "Motivation ka wait mat kar, gym pahunch ja, mood baad meh aa jayega.", "Jo aaj kar lega, wahi kal ka PR banega.", "Chhota session bhi session hi ha. Zero se behtar.", "Weights nahi uthayega to bahana uthana padega. Chal gym.", "Body wahi banti ha jo roz dikhta ha, kabhi kabhi wala nahi.", "Aaj ek rep zyada, bas itna hi target.", "Thak gaya ha? Pehle warm up kar, baaki raste khud khul jayenge.", "Consistency talent ko hara deti ha. Aaj bhi aa ja.", "Kal ki soreness ka matlab kaam hua tha. Aaj phir kar.", "Sirf 30 min nikaal, baaki din tera apna.", "Apne aap se compete kar, kal ke tujhse thoda aage.", "Discipline mood se bada hota ha. Gym ka time ho gaya.", "Ek aur din, ek aur set, ek aur step aage."], "f": ["Aaj ka idea: Chest + Triceps. Bench, incline press, pushdown.", "Aaj ka idea: Back + Biceps. Lat pulldown, row, curl.", "Aaj ka idea: Legs din. Squat, leg press, calf raise. Skip mat kar.", "Aaj ka idea: Shoulders. Press, lateral raise, rear delt fly.", "Aaj ka idea: Biceps pe focus. Dumbbell curl, hammer curl, preacher.", "Aaj ka idea: Triceps pe focus. Pushdown, overhead extension, dips.", "Aaj ka idea: Upper body push. Bench, shoulder press, dips.", "Aaj ka idea: Upper body pull. Pull-ups, row, face pull.", "Aaj ka idea: Legs + core. Lunges, leg curl, plank.", "Aaj ka idea: Chest pe heavy jaa, last set tak pahunch.", "Aaj ka idea: Back thickness. Deadlift ya seated row heavy.", "Aaj ka idea: Arms day. Biceps aur triceps superset try kar.", "Aaj ka idea: Pichhli baar jo exercise chhoot gayi thi, wo kar.", "Aaj ka idea: Koi ek exercise ka PR todne ki koshish kar."], "n": ["Aaj gym gaya? Session log kar de, 1 minute lagega.", "Gym ho gaya? Reps app meh daal de, warna bhool jayega.", "Aaj ka workout abhi log kar, sets yaad hain tab tak.", "Aaj gym gaya ya nahi? Gaya to PR check kar.", "Reps likhne ka time. Aaj kitne kiye?", "Aaj ka log baaki ha. Bas ek exercise bhi chalega.", "Gym se aaya? Pehle sets log kar, phir chai.", "Streak toot ne mat de. Aaj ka session daal.", "Aaj kuch bhi uthaya? App meh likh de.", "Log kar, taki kal pata ho kitna uthana ha.", "Aaj ka weight aur reps note kar le, kal kaam aayega.", "Gym nahi gaya? Koi baat nahi, kal ka plan bana le.", "Aaj ka session log ho gaya? Nahi to ab kar de.", "Aaj gym gaya? Ek tap meh log kar."]};
+const dayNum = (t) => Math.floor(((t==null?Date.now():t) + 19800000) / 86400000);
+function dailyLine(n) { const k = ['m','f','n'][n % 3]; const p = POOLS[k]; return { kind: k, text: p[Math.floor(n / 3) % p.length] }; }
+
+const KIND = { m: 'Aaj ki motivation', f: 'Aaj ka focus', n: 'Aaj ka nudge' };
+function renderDaily() {
+  const l = dailyLine(dayNum());
+  $('dk').textContent = KIND[l.kind]; $('dt').textContent = l.text;
+  const done = sets.some(s => s.d === iso(new Date()));
+  $('dd').classList.toggle('on', done);
+  $('ds').textContent = done ? 'Aaj ka session log ho gaya' : 'Aaj ka session abhi log nahi hua';
+}
+const urlKey = b => { const p='='.repeat((4-b.length%4)%4); const r=(b+p).replace(/-/g,'+').replace(/_/g,'/'); const raw=atob(r); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0))); };
+const standalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let pushSub = null;
+async function notifState() {
+  const box = $('notif');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    box.innerHTML = '<b>Daily reminder</b><p>Notifications iPhone pe tabhi chalti hain jab app Home Screen se khuli ho.</p><ol><li>Safari meh ye site kholo</li><li>Share button, phir "Add to Home Screen"</li><li>Home Screen wale Gym log icon se app kholo</li><li>Yahan "Enable notifications" dabao</li></ol>';
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready.catch(()=>null);
+  pushSub = reg ? await reg.pushManager.getSubscription() : null;
+  if (Notification.permission === 'denied') {
+    box.innerHTML = '<b>Notifications band hain</b><p>iPhone Settings, Notifications, Gym log, Allow Notifications on karo. Phir app dubara kholo.</p>';
+  } else if (Notification.permission === 'granted' && pushSub) {
+    box.innerHTML = '<b>Daily reminder on hai</b><p>Roz shaam 7 baje ek notification aayega.</p><div class="row"><button class="btn sec" id="ntest" type="button">Send test</button><button class="btn sec" id="noff" type="button">Turn off</button></div>';
+    $('ntest').onclick = testPush; $('noff').onclick = disablePush;
+    syncSub(pushSub);
+  } else {
+    box.innerHTML = '<b>Daily reminder</b><p>Roz shaam 7 baje ek chhota notification: aaj gym gaya? App meh hi, WhatsApp pe nahi.</p><div class="row"><button class="btn pri" id="non" type="button">Enable notifications</button></div>';
+    $('non').onclick = enablePush;
+  }
+}
+async function syncSub(sub) {
+  try { await api('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), device: (navigator.userAgent.match(/\(([^)]*)\)/)||[])[1] || 'device' }) }); } catch (e) {}
+}
+async function enablePush() {
+  const b = $('non'); b.disabled = true; b.textContent = 'Setting up...';
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Permission nahi mili'); return notifState(); }
+    const { key } = await api('/api/push/key');
+    if (!key) throw new Error('no key');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlKey(key) });
+    await api('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON(), device: (navigator.userAgent.match(/\(([^)]*)\)/)||[])[1] || 'device' }) });
+    toast('Notifications on'); 
+  } catch (e) { toast('Enable nahi hua: ' + (e.message||'error')); }
+  notifState();
+}
+async function testPush() {
+  try { await api('/api/push/test', { method: 'POST', body: JSON.stringify({ endpoint: pushSub.endpoint }) }); toast('Test bheja'); } catch (e) { toast('Test fail: ' + e.message); }
+}
+async function disablePush() {
+  try { const ep = pushSub.endpoint; await pushSub.unsubscribe(); await api('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: ep }) }); toast('Notifications off'); } catch (e) { toast('Fail'); }
+  notifState();
+}
+
+// ---- Aaj kya karu, coach, weekly card (all computed from the logged sets) ----
+const GORDER = ['Chest','Back','Legs','Shoulders','Biceps','Triceps'];
+const KW = { Biceps:/curl|bicep/, Triceps:/tricep|pushdown|skull|\bdips?\b|kickback/, Chest:/bench|chest|\bfly\b|push-?up|\bpec/, Back:/\brow\b|pull|\blat\b|deadlift|\bback\b/, Shoulders:/shoulder|lateral|\bdelt|shrug|arnold|front raise/, Legs:/squat|\bleg\b|lunge|calf|glute/ };
+function groupOf(e) {
+  const l = String(e).toLowerCase();
+  for (const g in GROUPS) if (GROUPS[g].some(x => x.toLowerCase() === l)) return g;
+  for (const g in KW) if (KW[g].test(l)) return g;
+  return '';
+}
+const daysAgo = d => Math.round((new Date(iso(new Date())+'T00:00:00Z') - new Date(d+'T00:00:00Z')) / 864e5);
+const firstW = w => { const x = String(w||'').split('/')[0].replace(',','.'); const n = parseFloat(x); return isNaN(n) ? '' : String(n); };
+function lastRow(e) {
+  const l = String(e).toLowerCase(); let best = null;
+  sets.forEach(s => { if (s.e.toLowerCase() !== l) return; if (!best || s.d > best.d || (s.d === best.d && s.id > best.id)) best = s; });
+  return best;
+}
+let planG = '', planEx = [];
+function buildPlan() {
+  const last = {};
+  sets.forEach(s => { const g = groupOf(s.e); if (g && (!last[g] || s.d > last[g])) last[g] = s.d; });
+  const age = g => last[g] ? daysAgo(last[g]) : 999;
+  const cand = GORDER.filter(g => age(g) >= 2);
+  const pool = cand.length ? cand : GORDER;
+  const g = [...pool].sort((a,b) => age(b) - age(a) || GORDER.indexOf(a) - GORDER.indexOf(b))[0];
+  const a = age(g);
+  const why = !sets.length ? 'Shuruaat yahin se.' : a === 999 ? g + ' abhi tak log nahi hua.' : a >= 2 ? g + ' ' + a + ' din se nahi hua.' : 'Sab groups kal ya aaj hue, sabse purana ye ha.';
+  const used = {}; const names = [];
+  sets.filter(s => groupOf(s.e) === g).forEach(s => { const k = s.e.toLowerCase(); if (!used[k]) { used[k] = { e: s.e, d: s.d, c: 0 }; names.push(used[k]); } used[k].c++; if (s.d > used[k].d) used[k].d = s.d; });
+  names.sort((x,y) => y.d.localeCompare(x.d) || y.c - x.c);
+  const ex = names.slice(0,4).map(x => x.e);
+  GROUPS[g].forEach(q => { if (ex.length < 4 && !ex.some(x => x.toLowerCase() === q.toLowerCase())) ex.push(q); });
+  const today = sets.filter(s => s.d === iso(new Date())).map(s => groupOf(s.e)).filter(Boolean);
+  return { g, why, ex, done: [...new Set(today)] };
+}
+function renderPlan() {
+  const p = buildPlan(); planG = p.g; planEx = p.ex;
+  const rows = p.ex.map(q => { const l = lastRow(q); return '<button class="prow" type="button" data-pe="'+esc(q)+'"><span>'+esc(q)+'</span><small>'+(l ? (firstW(l.w) ? esc(firstW(l.w))+' kg · ' : '')+esc(l.r) : 'new')+'</small></button>'; }).join('');
+  $('plan').innerHTML = '<div class="k">Aaj kya karu</div><div class="t">'+p.g+' din</div><div class="why">'+esc(p.why)+(p.done.length ? ' Aaj ho chuka: '+p.done.join(', ')+'.' : '')+'</div>'+rows+'<button class="btn pri" id="pstart" type="button">Start session</button>';
+}
+function startPlan(name) {
+  const q = name || planEx[0]; if (!q) return;
+  group = groupOf(q) || planG || group; ex = q; $('custom').value = '';
+  const l = lastRow(q);
+  $('w').value = l ? firstW(l.w) : ''; $('r').value = l ? String((nums(l.r)[0] || '')) : '';
+  pend = []; render();
+  const c = document.querySelector('.card'); if (c) c.scrollIntoView({ behavior: 'smooth' });
+  toast(l ? 'Pichli baar ka weight bhar diya' : 'Chal shuru kar');
+}
+function coachFor(name) {
+  const rows = sets.filter(s => s.e.toLowerCase() === String(name).toLowerCase());
+  if (!rows.length) return '';
+  const d = rows.reduce((m,s) => s.d > m ? s.d : m, '');
+  const r = rows.filter(s => s.d === d).sort((a,b) => maxW(b.w) - maxW(a.w))[0];
+  const w = maxW(r.w), reps = nums(r.r); if (!reps.length) return '';
+  const top = Math.max(...reps), txt = reps.join(', ');
+  if (!w) return 'Agle baar '+(top+1)+' reps try kar (pichli baar: '+txt+').';
+  const inc = w < 20 ? 1 : 2.5;
+  if (top >= 10) return 'Agle baar '+(Math.round((w+inc)*100)/100)+' kg x 8 try kar. Pichli baar '+w+' kg: '+txt+'.';
+  if (top >= 6) return 'Agle baar '+w+' kg pe '+(top+1)+' reps try kar (pichli baar: '+txt+').';
+  return w+' kg pe pehle 6 reps clean kar, phir weight badha (pichli baar: '+txt+').';
+}
+function renderCoach(flash) {
+  const el = $('coach'); const t = ex ? coachFor(ex) : '';
+  el.classList.toggle('hide', !t); el.textContent = t ? 'Coach: ' + t : '';
+  if (t && flash) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+}
+// weekly
+function weekData() {
+  const now = new Date(); const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7));
+  const ms = iso(mon); const wk = sets.filter(s => s.d >= ms);
+  let nset = 0, kg = 0, best = null;
+  wk.forEach(s => { const w = maxW(s.w); nums(s.r).forEach(r => { nset++; kg += w * r; if (w > 0 && (!best || w > best.w || (w === best.w && r > best.r))) best = { e: s.e, w, r }; }); });
+  const prev = {}; sets.forEach(s => { if (s.d < ms) { const k = s.e.toLowerCase(); prev[k] = Math.max(prev[k] || 0, maxW(s.w)); } });
+  const cur = {}; wk.forEach(s => { const k = s.e.toLowerCase(); if (!cur[k] || maxW(s.w) > cur[k].w) cur[k] = { e: s.e, w: maxW(s.w) }; });
+  const prs = Object.keys(cur).filter(k => prev[k] > 0 && cur[k].w > prev[k]).map(k => cur[k]);
+  const days = new Set(sets.map(s => s.d)); let streak = 0; const c = new Date(); if (!days.has(iso(c))) c.setDate(c.getDate()-1);
+  while (days.has(iso(c))) { streak++; c.setDate(c.getDate()-1); }
+  const fmt = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return { range: fmt(mon) + ' - ' + fmt(now), nset, kg: Math.round(kg), best, prs, streak, ndays: new Set(wk.map(s=>s.d)).size };
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function drawWeekly() {
+  const cv = $('wkc'), c = cv.getContext('2d'), W = 1080, H = 1350, d = weekData();
+  const F = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const g = c.createLinearGradient(0,0,W,H); g.addColorStop(0,'#1a0f0a'); g.addColorStop(.55,'#0b0c10'); g.addColorStop(1,'#0b0c10'); c.fillStyle = g; c.fillRect(0,0,W,H);
+  const gl = c.createRadialGradient(W-100,80,10,W-100,80,600); gl.addColorStop(0,'rgba(255,90,44,.35)'); gl.addColorStop(1,'rgba(255,90,44,0)'); c.fillStyle = gl; c.fillRect(0,0,W,H);
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#f4f5f7'; c.font = '800 64px '+F; c.fillText('Gym', 72, 130);
+  const gw = c.measureText('Gym ').width; c.fillStyle = '#ff7a35'; c.fillText('log', 72+gw, 130);
+  c.fillStyle = '#8d95a5'; c.font = '600 34px '+F; c.fillText('WEEKLY CARD  ·  ' + d.range, 72, 190);
+  const nm = $('wkn').checked ? ($('wkname').value || '').trim() : '';
+  if (nm) { c.fillStyle = '#f4f5f7'; c.font = '700 44px '+F; c.fillText(nm, 72, 262); }
+  const tiles = [['STREAK', String(d.streak), d.streak === 1 ? 'din' : 'din'], ['SETS', String(d.nset), 'is hafte'], ['TOTAL KG', d.kg.toLocaleString('en-IN'), 'uthaya'], ['PRs', String(d.prs.length), 'is hafte']];
+  tiles.forEach((t, i) => {
+    const x = 72 + (i % 2) * 466, y = 320 + Math.floor(i / 2) * 290, w = 450, h = 262;
+    rr(c, x, y, w, h, 40); c.fillStyle = '#171a21'; c.fill(); c.strokeStyle = '#272c37'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#8d95a5'; c.font = '700 28px '+F; c.fillText(t[0], x+36, y+64);
+    c.fillStyle = i === 0 ? '#ff7a35' : '#f4f5f7'; c.font = '800 120px '+F; c.fillText(t[1], x+36, y+180);
+    c.fillStyle = '#8d95a5'; c.font = '600 30px '+F; c.fillText(t[2], x+36, y+232);
+  });
+  const y0 = 920; rr(c, 72, y0, 936, 250, 40);
+  const bg = c.createLinearGradient(72,y0,1008,y0+250); bg.addColorStop(0,'#ff5a2c'); bg.addColorStop(1,'#ff8a3d'); c.fillStyle = bg; c.fill();
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.font = '700 28px '+F; c.fillText('BEST LIFT', 108, y0+64);
+  c.fillStyle = '#fff'; c.font = '800 76px '+F;
+  if (d.best) { c.fillText(d.best.w + ' kg x ' + d.best.r, 108, y0+150); c.font = '600 38px '+F; c.fillText(d.best.e, 108, y0+206); }
+  else { c.fillText('-', 108, y0+150); }
+  if (d.prs.length) { c.fillStyle = '#35d07f'; c.font = '700 34px '+F; const t = 'PR: ' + d.prs.slice(0,2).map(p => p.e + ' ' + p.w + ' kg').join(', '); c.fillText(t.length > 52 ? t.slice(0,50) + '…' : t, 72, 1236); }
+  c.fillStyle = '#8d95a5'; c.font = '600 30px '+F; c.fillText(d.ndays + ' din gym  ·  roz kuch aur uthao', 72, 1300);
+}
+function renderWeekly() { try { drawWeekly(); } catch (e) {} }
 
 function renderTabs() {
   $('tabs').innerHTML = Object.keys(GROUPS).map(g => '<button class="tab'+(g===group?' on':'')+'" data-g="'+g+'">'+g+'</button>').join('');
@@ -233,7 +439,7 @@ function renderPR(){
   $('prs').innerHTML = list.length ? '<div class="tb"><div class="th"><span>Exercise</span><span>Today</span><span>Max reps</span><span>PR</span></div>'+shown.map(p=>'<div class="tr2"><span class="c1">'+esc(p.e)+'</span><span class="c2">'+(p.today.length?'<b>'+p.today.length+' set'+(p.today.length>1?'s':'')+'</b><small>'+p.today.join(', ')+'</small>':'<em>-</em>')+'</span><span class="c3">'+p.mr+'</span><span class="c4">'+(p.w?p.w+' kg':'BW')+'</span></div>').join('')+'</div>' : '<div class="empty" style="padding:16px">Your stats show up here once you log a set.</div>';
 }
 function render() {
-  renderTabs(); renderPend(); renderHint(); renderPR();
+  renderTabs(); renderPend(); renderHint(); renderPR(); renderDaily(); renderPlan(); renderCoach(); renderWeekly();
   const now = new Date(); const ws = new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
   const wk = sets.filter(s => s.d >= iso(ws));
   $('s1').textContent = wk.reduce((a,s)=>a+nums(s.r).length,0);
@@ -257,7 +463,9 @@ document.addEventListener('click', async ev => {
   const t = ev.target;
   let b;
   if ((b=t.closest('[data-g]'))) { group=b.dataset.g; renderTabs(); return; }
-  if ((b=t.closest('[data-q]'))) { ex=b.dataset.q; $('custom').value=''; renderTabs(); renderHint(); return; }
+  if ((b=t.closest('[data-q]'))) { ex=b.dataset.q; $('custom').value=''; renderTabs(); renderHint(); renderCoach(); return; }
+  if ((b=t.closest('[data-pe]'))) { startPlan(b.dataset.pe); return; }
+  if (t.closest('#pstart')) { startPlan(); return; }
   if ((b=t.closest('[data-p]'))) { pend.splice(+b.dataset.p,1); renderPend(); return; }
   if ((b=t.closest('[data-del]'))) {
     const id=+b.dataset.del;
@@ -265,7 +473,7 @@ document.addEventListener('click', async ev => {
     try { await api('/api/sets/'+id,{method:'DELETE'}); sets=sets.filter(s=>s.id!==id); armed=null; render(); toast('Deleted'); } catch(e){ toast('Delete failed'); }
   }
 });
-$('custom').addEventListener('input', () => { ex = $('custom').value.trim(); renderTabs(); renderHint(); });
+$('custom').addEventListener('input', () => { ex = $('custom').value.trim(); renderTabs(); renderHint(); renderCoach(); });
 const bump = (id, d, min=0) => { const el=$(id); el.value = String(Math.max(min, Math.round((num(el.value)+d)*100)/100)); };
 $('wm').onclick=()=>bump('w',-2.5); $('wp').onclick=()=>bump('w',2.5);
 $('rm').onclick=()=>bump('r',-1); $('rp').onclick=()=>bump('r',1);
@@ -286,10 +494,18 @@ $('save').onclick = async () => {
   try {
     const row = await api('/api/sets',{method:'POST',body:JSON.stringify(body)});
     const before = (prMap(sets)[name.toLowerCase()]||{w:0}).w; const nw = maxW(body.w);
-    sets.unshift(row); pend=[]; $('r').value=''; $('n').value=''; render(); toast(nw>0&&nw>before&&before>0 ? 'New PR! '+nw+' kg' : 'Saved');
+    sets.unshift(row); pend=[]; $('r').value=''; $('n').value=''; render(); renderCoach(true); toast(nw>0&&nw>before&&before>0 ? 'New PR! '+nw+' kg' : 'Saved');
   } catch(e){ $('err').textContent='Not saved: '+e.message; }
   $('save').disabled=false; $('save').textContent='Save exercise';
 };
+$('wkn').checked = localStorage.getItem('gymnameon') === '1'; $('wkname').value = localStorage.getItem('gymname') || ''; $('wkname').classList.toggle('hide', !$('wkn').checked);
+$('wkn').onchange = () => { localStorage.setItem('gymnameon', $('wkn').checked ? '1' : '0'); $('wkname').classList.toggle('hide', !$('wkn').checked); renderWeekly(); };
+$('wkname').oninput = () => { localStorage.setItem('gymname', $('wkname').value); renderWeekly(); };
+$('wkshare').onclick = () => { renderWeekly(); $('wkc').toBlob(async blob => {
+  const f = new File([blob], 'weekly-gym-log.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'weekly-gym-log.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Image save ho gayi');
+}, 'image/png'); };
 $('prtog').onclick=()=>{prAll=!prAll;renderPR();};
 $('unlock').onclick = () => { pin=$('pin').value; if(!pin) return; localStorage.setItem('gympin',pin); $('lockerr').textContent=''; load(); };
 $('pin').addEventListener('keydown', e => { if(e.key==='Enter') $('unlock').click(); });
