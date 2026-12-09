@@ -60,6 +60,15 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ch{padding:4px 10px;background:var(--card2);border-radius:99px;font-size:13px;font-weight:700}
 .pb{background:#1b2a20;color:var(--ok);font-size:11px;padding:3px 8px;border-radius:99px;margin-left:8px;font-weight:800;vertical-align:middle}
+.prc{margin-top:18px}
+.prh{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px}
+.prh h2{margin:0}
+.prt{color:var(--acc2);font-weight:700;font-size:13px;padding:6px 4px}
+.prl{display:flex;flex-direction:column;gap:8px}
+.pr{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.pr .tr{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;flex:none}
+.pr .nm{flex:1;min-width:0}.pr .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr .nm span{color:var(--mut);font-size:12px}
+.pr .v{text-align:right;font-weight:800;font-size:17px}.pr .v small{display:block;color:var(--mut);font-weight:600;font-size:12px}
 .x{color:var(--mut);font-size:13px;padding:6px 4px;align-self:flex-start}
 .x.arm{color:var(--bad);font-weight:700}
 .empty{text-align:center;color:var(--mut);padding:40px 10px}
@@ -92,7 +101,9 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
     <div class="stat"><b id="s3">0</b><span>total reps</span></div>
   </div>
 
-  <div class="card">
+  <div class="prc"><div class="prh"><h2 class="title" style="margin:0">Personal records</h2><button class="prt" id="prtog" type="button"></button></div><div class="prl" id="prs"></div></div>
+
+  <div class="card" style="margin-top:18px">
     <p class="title">Log exercise</p>
     <div class="tabs" id="tabs"></div>
     <div class="ex" id="ex"></div>
@@ -134,6 +145,7 @@ const GROUPS = {
 };
 const $ = id => document.getElementById(id);
 let pin = localStorage.getItem('gympin') || '';
+let prAll = false;
 let sets = [], group = 'Biceps', ex = '', pend = [], armed = null;
 
 const iso = t => t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
@@ -141,6 +153,7 @@ const pretty = d => { const [y,m,dd]=d.split('-').map(Number); const t=new Date(
 const nums = r => r.split(/[ ,+x]+/).map(Number).filter(n => n > 0);
 const total = r => nums(r).reduce((a,b)=>a+b,0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const maxW = v => Math.max(0,...String(v||'').split('/').map(x=>{const n=parseFloat(x.replace(',','.'));return isNaN(n)?0:n;}));
 const num = v => { const n = parseFloat(String(v).replace(',','.')); return isNaN(n) ? 0 : n; };
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('show'),1800); }
 function show(which){ $('lock').classList.toggle('hide', which!=='lock'); $('app').classList.toggle('hide', which!=='app'); }
@@ -182,23 +195,30 @@ function renderPend() {
 function renderHint() {
   const e = (ex||'').toLowerCase();
   const last = e && sets.find(s => s.e.toLowerCase()===e);
-  const best = e && Math.max(0,...sets.filter(s=>s.e.toLowerCase()===e).map(s=>num(s.w)));
-  $('last').innerHTML = last ? 'Last: <b>'+(last.w?esc(last.w)+' kg, ':'')+esc(last.r)+' reps</b> ('+pretty(last.d)+')'+(best?' &middot; Best: <b>'+best+' kg</b>':'') : '';
+  const best = e && Math.max(0,...sets.filter(s=>s.e.toLowerCase()===e).map(s=>maxW(s.w)));
+  $('last').innerHTML = last ? 'Last: <b>'+(last.w?esc(last.w)+' kg, ':'')+esc(last.r)+' reps</b> ('+pretty(last.d)+')'+(best?' &middot; PR: <b>'+best+' kg</b>':'') : '';
+}
+function prMap(list){ const m={}; list.forEach(s=>{ const k=s.e.toLowerCase(); const w=maxW(s.w); const rp=Math.max(0,...nums(s.r)); const c=m[k]; if(!c||w>c.w||(w===c.w&&rp>c.r)) m[k]={e:s.e,w,r:rp,d:s.d}; }); return m; }
+function renderPR(){
+  const list = Object.values(prMap(sets)).sort((a,b)=>b.d.localeCompare(a.d)||b.w-a.w);
+  const shown = prAll ? list : list.slice(0,5);
+  $('prtog').textContent = list.length>5 ? (prAll?'Show less':'Show all '+list.length) : '';
+  $('prs').innerHTML = list.length ? shown.map(p=>'<div class="pr"><div class="tr">PR</div><div class="nm"><b>'+esc(p.e)+'</b><span>'+pretty(p.d)+'</span></div><div class="v">'+(p.w?p.w+' kg':'Bodyweight')+'<small>'+p.r+' reps</small></div></div>').join('') : '<div class="empty" style="padding:16px">Your PRs show up here once you log a set.</div>';
 }
 function render() {
-  renderTabs(); renderPend(); renderHint();
+  renderTabs(); renderPend(); renderHint(); renderPR();
   const now = new Date(); const ws = new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
   const wk = sets.filter(s => s.d >= iso(ws));
   $('s1').textContent = wk.reduce((a,s)=>a+nums(s.r).length,0);
   $('s2').textContent = new Set(wk.map(s=>s.d)).size;
   $('s3').textContent = wk.reduce((a,s)=>a+total(s.r),0);
   if(!sets.length){ $('hist').innerHTML='<div class="empty">Nothing logged yet.<br>Your first workout goes here.</div>'; return; }
-  const bestOf = {}; sets.forEach(s => { const k=s.e.toLowerCase(); bestOf[k]=Math.max(bestOf[k]||0,num(s.w)); });
+  const bestOf = {}; sets.forEach(s => { const k=s.e.toLowerCase(); bestOf[k]=Math.max(bestOf[k]||0,maxW(s.w)); });
   const days = [...new Set(sets.map(s=>s.d))].sort().reverse();
   $('hist').innerHTML = days.map(d => {
     const it = sets.filter(s=>s.d===d);
     return '<div class="day"><div class="dayh"><b>'+pretty(d)+'</b><span>'+it.length+' exercises &middot; '+it.reduce((a,s)=>a+total(s.r),0)+' reps</span></div>'+
-    it.map(s => '<div class="item"><div style="min-width:0"><b>'+esc(s.e)+'</b>'+(num(s.w)>0&&num(s.w)===bestOf[s.e.toLowerCase()]?'<span class="pb">PB</span>':'')+
+    it.map(s => '<div class="item"><div style="min-width:0"><b>'+esc(s.e)+'</b>'+(maxW(s.w)>0&&maxW(s.w)===bestOf[s.e.toLowerCase()]?'<span class="pb">PR</span>':'')+
       '<div class="m">'+(s.w?esc(s.w)+' kg &middot; ':'')+total(s.r)+' reps total</div>'+
       '<div class="chips">'+nums(s.r).map(n=>'<span class="ch">'+n+'</span>').join('')+'</div>'+
       (s.n?'<div class="n">'+esc(s.n)+'</div>':'')+'</div>'+
@@ -238,10 +258,12 @@ $('save').onclick = async () => {
   $('err').textContent=''; $('save').disabled=true; $('save').textContent='Saving...';
   try {
     const row = await api('/api/sets',{method:'POST',body:JSON.stringify(body)});
-    sets.unshift(row); pend=[]; $('r').value=''; $('n').value=''; render(); toast('Saved');
+    const before = (prMap(sets)[name.toLowerCase()]||{w:0}).w; const nw = maxW(body.w);
+    sets.unshift(row); pend=[]; $('r').value=''; $('n').value=''; render(); toast(nw>0&&nw>before&&before>0 ? 'New PR! '+nw+' kg' : 'Saved');
   } catch(e){ $('err').textContent='Not saved: '+e.message; }
   $('save').disabled=false; $('save').textContent='Save exercise';
 };
+$('prtog').onclick=()=>{prAll=!prAll;renderPR();};
 $('unlock').onclick = () => { pin=$('pin').value; if(!pin) return; localStorage.setItem('gympin',pin); $('lockerr').textContent=''; load(); };
 $('pin').addEventListener('keydown', e => { if(e.key==='Enter') $('unlock').click(); });
 $('lockout').onclick = () => { localStorage.removeItem('gympin'); pin=''; $('pin').value=''; show('lock'); };
