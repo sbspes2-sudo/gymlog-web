@@ -61,6 +61,14 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ch{padding:4px 10px;background:var(--card2);border-radius:99px;font-size:13px;font-weight:700}
 .pb{background:#1b2a20;color:var(--ok);font-size:11px;padding:3px 8px;border-radius:99px;margin-left:8px;font-weight:800;vertical-align:middle}
+.tb{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.th,.tr2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) .8fr .9fr;gap:8px;padding:11px 12px;align-items:center}
+.th{background:var(--card2);color:var(--mut);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.th span:nth-child(n+3),.tr2 .c3,.tr2 .c4{text-align:right}
+.tr2{border-top:1px solid var(--line);font-size:14px}
+.tr2 .c1{font-weight:700;overflow-wrap:anywhere}
+.tr2 .c2 b{display:block;color:var(--acc2)}.tr2 .c2 small{display:block;color:var(--mut);font-size:11px;margin-top:2px}.tr2 .c2 em{color:var(--mut);font-style:normal}
+.tr2 .c3{font-weight:700}.tr2 .c4{font-weight:800}
 .prc{margin-top:18px}
 .prh{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px}
 .prh h2{margin:0}
@@ -102,7 +110,7 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
     <div class="stat"><b id="s3">0</b><span>total reps</span></div>
   </div>
 
-  <div class="prc"><div class="prh"><h2 class="title" style="margin:0">Personal records</h2><button class="prt" id="prtog" type="button"></button></div><div class="prl" id="prs"></div></div>
+  <div class="prc"><div class="prh"><h2 class="title" style="margin:0">Exercise stats</h2><button class="prt" id="prtog" type="button"></button></div><div class="prl" id="prs"></div></div>
 
   <div class="card" style="margin-top:18px">
     <p class="title">Log exercise</p>
@@ -201,10 +209,13 @@ function renderHint() {
 }
 function prMap(list){ const m={}; list.forEach(s=>{ const k=s.e.toLowerCase(); const w=maxW(s.w); const rp=Math.max(0,...nums(s.r)); const c=m[k]; if(!c||w>c.w||(w===c.w&&rp>c.r)) m[k]={e:s.e,w,r:rp,d:s.d}; }); return m; }
 function renderPR(){
-  const list = Object.values(prMap(sets)).sort((a,b)=>b.d.localeCompare(a.d)||b.w-a.w);
-  const shown = prAll ? list : list.slice(0,5);
-  $('prtog').textContent = list.length>5 ? (prAll?'Show less':'Show all '+list.length) : '';
-  $('prs').innerHTML = list.length ? shown.map(p=>'<div class="pr"><div class="tr">PR</div><div class="nm"><b>'+esc(p.e)+'</b><span>'+pretty(p.d)+'</span></div><div class="v">'+(p.w?p.w+' kg':'Bodyweight')+'<small>'+p.r+' reps</small></div></div>').join('') : '<div class="empty" style="padding:16px">Your PRs show up here once you log a set.</div>';
+  const td = iso(new Date()), m = {};
+  sets.forEach(s=>{ const k=s.e.toLowerCase(); const c=m[k]||(m[k]={e:s.e,w:0,mr:0,today:[],last:''});
+    c.w=Math.max(c.w,maxW(s.w)); c.mr=Math.max(c.mr,...nums(s.r)); if(s.d>c.last)c.last=s.d; if(s.d===td)c.today.push(...nums(s.r)); });
+  const list = Object.values(m).sort((a,b)=>(b.today.length>0)-(a.today.length>0)||b.last.localeCompare(a.last)||a.e.localeCompare(b.e));
+  const shown = prAll ? list : list.slice(0,8);
+  $('prtog').textContent = list.length>8 ? (prAll?'Show less':'Show all '+list.length) : '';
+  $('prs').innerHTML = list.length ? '<div class="tb"><div class="th"><span>Exercise</span><span>Today</span><span>Max reps</span><span>PR</span></div>'+shown.map(p=>'<div class="tr2"><span class="c1">'+esc(p.e)+'</span><span class="c2">'+(p.today.length?'<b>'+p.today.length+' set'+(p.today.length>1?'s':'')+'</b><small>'+p.today.join(', ')+'</small>':'<em>-</em>')+'</span><span class="c3">'+p.mr+'</span><span class="c4">'+(p.w?p.w+' kg':'BW')+'</span></div>').join('')+'</div>' : '<div class="empty" style="padding:16px">Your stats show up here once you log a set.</div>';
 }
 function render() {
   renderTabs(); renderPend(); renderHint(); renderPR();
