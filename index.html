@@ -147,7 +147,7 @@ h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background
   </div>
 
   <div class="daily"><div class="k" id="dk">Aaj ka</div><div class="t" id="dt"></div><div class="st"><span class="dot" id="dd"></span><span id="ds"></span></div></div>
-  <div class="notif" id="notif"></div>
+  <div class="notif" id="notif"><b>Daily reminder</b><p>Roz shaam 7 baje ek chhota notification: aaj gym gaya? App meh hi, WhatsApp pe nahi.</p><div class="row"><button class="btn pri" id="non" type="button">Enable notifications</button></div></div>
 
   <div class="plan" id="plan"></div>
 
@@ -263,7 +263,7 @@ async function notifState() {
     box.innerHTML = '<b>Daily reminder</b><p>Notifications iPhone pe tabhi chalti hain jab app Home Screen se khuli ho.</p><ol><li>Safari meh ye site kholo</li><li>Share button, phir "Add to Home Screen"</li><li>Home Screen wale Gym log icon se app kholo</li><li>Yahan "Enable notifications" dabao</li></ol>';
     return;
   }
-  const reg = await navigator.serviceWorker.ready.catch(()=>null);
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 3000))]).catch(()=>null);
   pushSub = reg ? await reg.pushManager.getSubscription() : null;
   if (Notification.permission === 'denied') {
     box.innerHTML = '<b>Notifications band hain</b><p>iPhone Settings, Notifications, Gym log, Allow Notifications on karo. Phir app dubara kholo.</p>';
@@ -273,7 +273,7 @@ async function notifState() {
     syncSub(pushSub);
   } else {
     box.innerHTML = '<b>Daily reminder</b><p>Roz shaam 7 baje ek chhota notification: aaj gym gaya? App meh hi, WhatsApp pe nahi.</p><div class="row"><button class="btn pri" id="non" type="button">Enable notifications</button></div>';
-    $('non').onclick = enablePush;
+    const nb = $('non'); if (nb) nb.onclick = enablePush;
   }
 }
 async function syncSub(sub) {
