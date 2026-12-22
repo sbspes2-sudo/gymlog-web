@@ -259,6 +259,18 @@ const standalone = () => window.navigator.standalone === true || matchMedia('(di
 let pushSub = null;
 async function notifState() {
   const box = $('notif');
+  const ua = navigator.userAgent;
+  const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const inApp = /WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|MicroMessenger/i.test(ua);
+  if (inApp) {
+    box.innerHTML = '<b>Safari meh kholo</b><p>Ye page abhi WhatsApp ke andar khula ha. Notification sirf Safari se, Home Screen pe add karne ke baad chalti ha.</p><ol><li>Upar ya neeche Share ya ... dabao</li><li>"Open in Safari" chuno</li><li>Safari meh Share, phir "Add to Home Screen"</li><li>Home Screen wale Gym log icon se app kholo</li></ol>';
+    return;
+  }
+  if (iOS && !standalone) {
+    box.innerHTML = '<b>Pehle Home Screen pe add kar</b><p>iPhone pe notification tabhi chalti ha jab app Home Screen se khule, Safari tab se nahi.</p><ol><li>Neeche Share button dabao</li><li>"Add to Home Screen" chuno, Add dabao</li><li>Home Screen wala Gym log icon kholo</li><li>Wahan "Enable notifications" dabao</li></ol>';
+    return;
+  }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     box.innerHTML = '<b>Daily reminder</b><p>Notifications iPhone pe tabhi chalti hain jab app Home Screen se khuli ho.</p><ol><li>Safari meh ye site kholo</li><li>Share button, phir "Add to Home Screen"</li><li>Home Screen wale Gym log icon se app kholo</li><li>Yahan "Enable notifications" dabao</li></ol>';
     return;
